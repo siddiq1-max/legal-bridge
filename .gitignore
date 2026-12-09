@@ -27,3 +27,4 @@ media/
 Thumbs.db
 
 test_media/
+.claude/
