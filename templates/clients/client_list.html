@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Clients Directory | Legal Bridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Clients Directory</h4>
+        <p class="text-muted small mb-0">Manage client profiles, contact records, and complete case history.</p>
+    </div>
+    <a href="{% url 'clients:client_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Add New Client
+    </a>
+</div>
+
+<div class="lb-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label small fw-medium">Search Clients</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Name, email, phone, company...">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Search</button>
+            <a href="{% url 'clients:client_list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="lb-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Company / Organization</th>
+                    <th>Phone</th>
+                    <th>Occupation</th>
+                    <th>Cases</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cl in clients %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="lb-avatar bg-primary">{{ cl.full_name|slice:":1"|upper }}</span>
+                            <div>
+                                <a href="{% url 'clients:client_detail' cl.pk %}" class="fw-semibold text-dark text-decoration-none">{{ cl.full_name }}</a>
+                                <div class="small text-muted">{{ cl.user.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">{{ cl.company_name|default:"Individual" }}</td>
+                    <td class="small">{{ cl.user.phone|default:"—" }}</td>
+                    <td class="small">{{ cl.occupation|default:"—" }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ cl.total_cases }} cases</span></td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'clients:client_detail' cl.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                        <a href="{% url 'clients:client_update' cl.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        {% if user.is_admin_role %}
+                        <a href="{% url 'clients:client_delete' cl.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No clients found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

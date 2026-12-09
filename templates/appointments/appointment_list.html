@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Appointments | Legal Bridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Appointments</h4>
+        <p class="text-muted small mb-0">Schedule and track consultations, hearings prep and meetings between lawyers and clients.</p>
+    </div>
+    <a href="{% url 'appointments:appointment_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-calendar-plus me-1"></i>Schedule Appointment
+    </a>
+</div>
+
+<ul class="nav nav-pills mb-3 small">
+    <li class="nav-item">
+        <a class="nav-link {% if view_mode == 'upcoming' %}active{% endif %}" href="?view=upcoming">Upcoming</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if view_mode == 'all' %}active{% endif %}" href="?view=all">All Appointments</a>
+    </li>
+</ul>
+
+<div class="lb-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <input type="hidden" name="view" value="{{ view_mode }}">
+        <div class="col-md-5">
+            <label class="form-label small fw-medium">Search</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Title, location, lawyer, client, case ID...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-medium">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply Filters</button>
+            <a href="{% url 'appointments:appointment_list' %}?view={{ view_mode }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="lb-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Title &amp; Type</th>
+                    <th>Lawyer</th>
+                    <th>Client</th>
+                    <th>Case</th>
+                    <th>Location / Link</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in appointments %}
+                <tr>
+                    <td class="text-nowrap">
+                        <div class="fw-semibold">{{ a.scheduled_at|date:"M d, Y" }}</div>
+                        <div class="small text-muted">{{ a.scheduled_at|time:"H:i" }} &bull; {{ a.duration_minutes }} min</div>
+                    </td>
+                    <td>
+                        <div class="fw-medium">{{ a.title|truncatechars:40 }}</div>
+                        <div class="small text-muted">{{ a.get_appointment_type_display }}</div>
+                    </td>
+                    <td class="small">{{ a.lawyer.full_name }}</td>
+                    <td class="small">{{ a.client.full_name }}</td>
+                    <td class="small">
+                        {% if a.case %}<a href="{% url 'cases:case_detail' a.case.pk %}" class="text-decoration-none">{{ a.case.case_id }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">{{ a.location_or_link|default:"—"|truncatechars:32 }}</td>
+                    <td><span class="badge bg-{{ a.status_badge_class }}">{{ a.get_status_display }}</span></td>
+                    <td class="text-end text-nowrap">
+                        {% if a.status != 'CANCELLED' and a.status != 'COMPLETED' %}
+                        <a href="{% url 'appointments:appointment_update' a.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'appointments:appointment_cancel' a.pk %}" class="btn btn-sm btn-outline-danger" title="Cancel"><i class="bi bi-x-circle"></i></a>
+                        {% else %}
+                        <a href="{% url 'appointments:appointment_update' a.pk %}" class="btn btn-sm btn-outline-secondary" title="View / Edit"><i class="bi bi-eye"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">
+                    {% if view_mode == 'upcoming' %}No upcoming appointments.{% else %}No appointments match your filters.{% endif %}
+                </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

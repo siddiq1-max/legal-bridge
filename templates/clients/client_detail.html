@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.full_name }} | Client Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ client.full_name }}</h4>
+        <p class="text-muted small mb-0">{{ client.company_name|default:"Individual Client" }} &bull; {{ client.user.email }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if not user.is_client_role %}
+        <a href="{% url 'clients:client_list' %}" class="btn btn-outline-secondary btn-sm">Back to Clients</a>
+        {% endif %}
+        <a href="{% url 'clients:client_update' client.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Client</a>
+        {% if user.is_admin_role %}
+        <a href="{% url 'clients:client_delete' client.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="lb-card p-4">
+            <h6 class="fw-bold mb-3">Client Profile</h6>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ client.user.email }}</dd>
+                <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ client.user.phone|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Company</dt><dd class="col-7">{{ client.company_name|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Occupation</dt><dd class="col-7">{{ client.occupation|default:"—" }}</dd>
+                <dt class="col-5 text-muted">ID Number</dt><dd class="col-7">{{ client.id_proof_number|default:"—" }}</dd>
+                <dt class="col-5 text-muted">DOB</dt><dd class="col-7">{{ client.date_of_birth|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Address</dt><dd class="col-7">{{ client.user.address|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Emergency</dt>
+                <dd class="col-7">{{ client.emergency_contact_name|default:"—" }} {{ client.emergency_contact_phone }}</dd>
+            </dl>
+            {% if client.notes %}
+            <hr>
+            <div class="small text-muted fw-semibold mb-1">Notes</div>
+            <p class="small mb-0">{{ client.notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="lb-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Client Case History ({{ cases.count }})</h6>
+                <a href="{% url 'cases:case_create' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>New Case</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Case ID</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Assigned Lawyer</th>
+                            <th>Status</th>
+                            <th>Filing Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in cases %}
+                        <tr>
+                            <td><a href="{% url 'cases:case_detail' c.pk %}" class="fw-semibold text-decoration-none">{{ c.case_id }}</a></td>
+                            <td><a href="{% url 'cases:case_detail' c.pk %}" class="text-dark text-decoration-none">{{ c.title }}</a></td>
+                            <td class="small">{{ c.category }}</td>
+                            <td class="small">{{ c.assigned_lawyer.full_name|default:"Unassigned" }}</td>
+                            <td><span class="badge bg-{{ c.status_badge_class }}">{{ c.get_status_display }}</span></td>
+                            <td class="small text-muted">{{ c.filing_date }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">No cases on record for this client.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="lb-card p-4">
+            <h6 class="fw-bold mb-3">Appointments</h6>
+            <div class="list-group list-group-flush">
+                {% for appt in appointments %}
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold small">{{ appt.title }}</div>
+                        <div class="text-muted small">Lawyer: {{ appt.lawyer.full_name }}</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.get_status_display }}</span>
+                        <div class="small text-muted">{{ appt.scheduled_at|date:"M d, Y H:i" }}</div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted small mb-0">No appointments scheduled for this client.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

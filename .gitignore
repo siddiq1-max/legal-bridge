@@ -1,0 +1,29 @@
+# Python / Virtual Environment
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+
+# Django
+*.sqlite3
+db.sqlite3
+staticfiles/
+media/
+*.log
+
+# IDE
+.vscode/.ropeproject
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+test_media/

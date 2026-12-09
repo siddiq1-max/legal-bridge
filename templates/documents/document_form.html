@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Document | Legal Bridge{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="lb-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1">Upload Legal Document</h4>
+                    <p class="text-muted small mb-0">Supported formats: PDF, DOCX, TXT, MD, CSV, PNG, JPG (max 15 MB).</p>
+                </div>
+                <a href="{% url 'documents:document_list' %}" class="btn btn-outline-secondary btn-sm">Back to Documents</a>
+            </div>
+            <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for field in form %}
+                    <div class="{% if field.name == 'description' or field.name == 'file' %}col-12{% else %}col-md-6{% endif %}">
+                        <label class="form-label small fw-medium">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{% url 'documents:document_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-upload me-1"></i>Upload Document</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

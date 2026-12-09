@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ document.title }} | Document Details{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ document.title }}</h4>
+        <p class="text-muted small mb-0">
+            Case: <a href="{% url 'cases:case_detail' document.case.pk %}" class="text-decoration-none fw-semibold">{{ document.case.case_id }}</a>
+            &bull; {{ document.get_category_display }} &bull; {{ document.readable_file_size }}
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'documents:document_list' %}" class="btn btn-outline-secondary btn-sm">All Documents</a>
+        <a href="{% url 'documents:document_download' document.pk %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-download me-1"></i>Download
+        </a>
+        {% if can_delete %}
+        <a href="{% url 'documents:document_delete' document.pk %}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash me-1"></i>Delete
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="lb-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Document Preview &amp; Extracted Content</h6>
+            {% if document.description %}
+            <p class="small text-muted mb-3">{{ document.description }}</p>
+            {% endif %}
+
+            {% if is_image %}
+                <img src="{{ document.file.url }}" alt="{{ document.title }}" class="img-fluid rounded border mb-3">
+            {% elif is_pdf %}
+                <div class="ratio ratio-4x3 border rounded mb-3">
+                    <iframe src="{{ document.file.url }}" title="{{ document.title }}"></iframe>
+                </div>
+            {% endif %}
+
+            {% if document.extracted_text %}
+            <div class="small fw-semibold text-muted mb-2">Extracted Text</div>
+            <pre class="bg-light p-3 rounded border small mb-0" style="max-height: 360px; overflow: auto; white-space: pre-wrap;">{{ document.extracted_text }}</pre>
+            {% else %}
+            <p class="small text-muted mb-0">No plain text extracted from this file format. Use Download to inspect the original file.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <!-- AI Summarization -->
+        <div class="lb-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-2"></i>AI Document Summary</h6>
+                <form method="post" action="{% url 'ai_assistant:summarize_document' document.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Summarize</button>
+                </form>
+            </div>
+            {% if document.ai_summary %}
+            <div class="bg-light rounded p-3 small" style="white-space: pre-line;">{{ document.ai_summary }}</div>
+            {% else %}
+            <p class="small text-muted mb-0">
+                Click Summarize to generate an AI summary.
+                {% if not ai_configured %}Requires <code>AI_API_KEY</code> in <code>.env</code>.{% endif %}
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- AI Key Info Extraction -->
+        <div class="lb-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i>Extracted Key Information</h6>
+                <form method="post" action="{% url 'ai_assistant:extract_document_info' document.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Extract Info</button>
+                </form>
+            </div>
+            {% if document.ai_key_info %}
+                {% for key, val in document.ai_key_info.items %}
+                <div class="mb-2">
+                    <div class="small fw-semibold text-capitalize">{{ key }}</div>
+                    <div class="small text-muted">{{ val }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <p class="small text-muted mb-0">
+                Click Extract Info to pull parties, dates, monetary values, obligations, and action items via AI.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

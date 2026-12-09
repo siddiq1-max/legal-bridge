@@ -1,0 +1,43 @@
+<div class="lb-nav-section">Core</div>
+<a href="{% url 'accounts:dashboard' %}" class="lb-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+    <span><i class="bi bi-speedometer2"></i>Dashboard</span>
+</a>
+<a href="{% url 'cases:case_list' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'cases' %}active{% endif %}">
+    <span><i class="bi bi-briefcase"></i>Legal Cases</span>
+</a>
+<a href="{% url 'documents:document_list' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'documents' %}active{% endif %}">
+    <span><i class="bi bi-file-earmark-text"></i>Documents</span>
+</a>
+<a href="{% url 'appointments:appointment_list' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'appointments' %}active{% endif %}">
+    <span><i class="bi bi-calendar2-week"></i>Appointments</span>
+    {% if upcoming_appointments_badge %}
+    <span class="badge bg-warning text-dark rounded-pill">{{ upcoming_appointments_badge }}</span>
+    {% endif %}
+</a>
+
+<div class="lb-nav-section">Directory</div>
+<a href="{% url 'lawyers:lawyer_list' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'lawyers' %}active{% endif %}">
+    <span><i class="bi bi-person-badge"></i>Lawyers</span>
+</a>
+{% if user.is_admin_role or user.is_lawyer_role %}
+<a href="{% url 'clients:client_list' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'clients' %}active{% endif %}">
+    <span><i class="bi bi-people"></i>Clients</span>
+</a>
+{% endif %}
+
+<div class="lb-nav-section">Intelligence</div>
+<a href="{% url 'ai_assistant:ai_hub' %}" class="lb-nav-link {% if request.resolver_match.app_name == 'ai_assistant' %}active{% endif %}">
+    <span><i class="bi bi-stars"></i>AI Assistant</span>
+</a>
+
+{% if user.is_admin_role %}
+<div class="lb-nav-section">Administration</div>
+<a href="{% url 'accounts:user_list' %}" class="lb-nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
+    <span><i class="bi bi-shield-lock"></i>User Management</span>
+</a>
+{% endif %}
+
+<div class="lb-nav-section">Account</div>
+<a href="{% url 'accounts:profile' %}" class="lb-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+    <span><i class="bi bi-gear"></i>Profile &amp; Settings</span>
+</a>

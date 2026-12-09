@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In | Legal Bridge{% endblock %}
+
+{% block auth_content %}
+<div class="lb-auth-bg">
+    <div class="lb-auth-card bg-white row g-0">
+        <div class="col-lg-5 lb-auth-hero p-4 p-md-5 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-4">
+                    <span class="lb-brand-icon"><i class="bi bi-bank2"></i></span>
+                    <div>
+                        <div class="fw-bold fs-5">Legal Bridge</div>
+                        <small class="text-white-50">AI Case Management System</small>
+                    </div>
+                </div>
+                <h2 class="fw-bold mb-3">Intelligent Legal Operations, Unified.</h2>
+                <p class="text-white-50 small mb-4">
+                    Manage cases, lawyers, clients, court filings, documents, appointments, and AI-powered legal intelligence from one secure workspace.
+                </p>
+                <ul class="list-unstyled small text-white-50 d-grid gap-2">
+                    <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Role-based portals for Admin, Lawyers &amp; Clients</li>
+                    <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Automated case tracking &amp; activity audit logs</li>
+                    <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Modular AI summarization &amp; document extraction</li>
+                </ul>
+            </div>
+            <div class="pt-4 border-top border-white border-opacity-10 small text-white-50">
+                Built with Django, DRF, Bootstrap 5 &amp; MySQL
+            </div>
+        </div>
+        <div class="col-lg-7 p-4 p-md-5">
+            <h3 class="fw-bold mb-1">Sign in to your account</h3>
+            <p class="text-muted small mb-4">Enter your credentials to access your legal dashboard.</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} small py-2">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger small py-2">{{ form.non_field_errors|striptags }}</div>
+            {% endif %}
+
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-medium small">Username or Email</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label fw-medium small mb-1">Password</label>
+                        <a href="{% url 'accounts:password_reset' %}" class="small text-decoration-none">Forgot password?</a>
+                    </div>
+                    {{ form.password }}
+                    {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="form-check mb-4">
+                    {{ form.remember_me }}
+                    <label class="form-check-label small" for="{{ form.remember_me.id_for_label }}">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small">
+                <span class="text-muted">New to Legal Bridge?</span>
+                <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none ms-1">Create an account</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

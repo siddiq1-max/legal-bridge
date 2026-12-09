@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ lawyer.full_name }} | Lawyer Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">{{ lawyer.full_name }}</h4>
+        <p class="text-muted small mb-0">{{ lawyer.specialization }} &bull; Bar Reg: <strong>{{ lawyer.bar_registration_number }}</strong></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'lawyers:lawyer_list' %}" class="btn btn-outline-secondary btn-sm">Back to Lawyers</a>
+        {% if user.is_admin_role or user == lawyer.user %}
+        <a href="{% url 'lawyers:lawyer_update' lawyer.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+        {% endif %}
+        {% if user.is_admin_role %}
+        <a href="{% url 'lawyers:lawyer_delete' lawyer.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="lb-card p-4 mb-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="lb-avatar" style="width:52px;height:52px;font-size:1.25rem;">{{ lawyer.full_name|slice:":1"|upper }}</span>
+                <div>
+                    <h6 class="fw-bold mb-0">{{ lawyer.full_name }}</h6>
+                    <span class="badge bg-info text-dark mt-1">{{ lawyer.get_availability_status_display }}</span>
+                </div>
+            </div>
+            <hr>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ lawyer.user.email }}</dd>
+                <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ lawyer.user.phone|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Experience</dt><dd class="col-7">{{ lawyer.experience_years }} years</dd>
+                <dt class="col-5 text-muted">Qualification</dt><dd class="col-7">{{ lawyer.qualification|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Office</dt><dd class="col-7">{{ lawyer.office_location|default:"—" }}</dd>
+                <dt class="col-5 text-muted">Hourly Rate</dt><dd class="col-7">${{ lawyer.hourly_rate }}</dd>
+            </dl>
+            {% if lawyer.bio %}
+            <hr>
+            <div class="small text-muted fw-semibold mb-1">Biography</div>
+            <p class="small mb-0">{{ lawyer.bio }}</p>
+            {% endif %}
+        </div>
+
+        {% if user.is_admin_role and assign_form %}
+        <div class="lb-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-briefcase me-1 text-primary"></i>Assign Case to Lawyer</h6>
+            <form method="post" action="{% url 'lawyers:assign_case' lawyer.pk %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Select Case</label>
+                    {{ assign_form.case }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">Assign Case</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        <div class="lb-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Assigned Legal Cases ({{ assigned_cases.count }})</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Case ID</th>
+                            <th>Title</th>
+                            <th>Client</th>
+                            <th>Status</th>
+                            <th>Hearing Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in assigned_cases %}
+                        <tr>
+                            <td><a href="{% url 'cases:case_detail' c.pk %}" class="fw-semibold text-decoration-none">{{ c.case_id }}</a></td>
+                            <td><a href="{% url 'cases:case_detail' c.pk %}" class="text-dark text-decoration-none">{{ c.title }}</a></td>
+                            <td class="small">{{ c.client.full_name }}</td>
+                            <td><span class="badge bg-{{ c.status_badge_class }}">{{ c.get_status_display }}</span></td>
+                            <td class="small text-muted">{{ c.hearing_date|default:"—" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No cases currently assigned.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="lb-card p-4">
+            <h6 class="fw-bold mb-3">Upcoming &amp; Recent Appointments</h6>
+            <div class="list-group list-group-flush">
+                {% for appt in appointments %}
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold small">{{ appt.title }}</div>
+                        <div class="text-muted small">Client: {{ appt.client.full_name }} {% if appt.case %}&bull; {{ appt.case.case_id }}{% endif %}</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.get_status_display }}</span>
+                        <div class="small text-muted">{{ appt.scheduled_at|date:"M d, Y H:i" }}</div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted small mb-0">No appointments recorded for this lawyer.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

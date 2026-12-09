@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ case.case_id }} | Case Details{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-dark">{{ case.case_id }}</span>
+            <span class="badge bg-{{ case.status_badge_class }}">{{ case.get_status_display }}</span>
+            <span class="badge bg-{{ case.priority_badge_class }}">{{ case.get_priority_display }} Priority</span>
+        </div>
+        <h4 class="fw-bold mb-0">{{ case.title }}</h4>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'cases:case_list' %}" class="btn btn-outline-secondary btn-sm">All Cases</a>
+        <a href="{% url 'documents:document_upload' %}?case={{ case.pk }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-upload me-1"></i>Attach Document
+        </a>
+        <a href="{% url 'appointments:appointment_create' %}?case={{ case.pk }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>Schedule Meeting
+        </a>
+        {% if can_edit %}
+        <a href="{% url 'cases:case_update' case.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit Case</a>
+        {% endif %}
+        {% if user.is_admin_role %}
+        <a href="{% url 'cases:case_delete' case.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Overview -->
+        <div class="lb-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Case Overview</h6>
+            <p class="small text-dark mb-4" style="white-space: pre-line;">{{ case.description }}</p>
+            <div class="row g-3 small border-top pt-3">
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Category</span><strong>{{ case.category }}</strong></div>
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Filing Date</span><strong>{{ case.filing_date }}</strong></div>
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Next Hearing</span><strong>{{ case.hearing_date|default:"Not scheduled" }}</strong></div>
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Court</span><strong>{{ case.court_name|default:"—" }}</strong></div>
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Opposing Party</span><strong>{{ case.opposing_party|default:"—" }}</strong></div>
+                <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Created By</span><strong>{{ case.created_by.get_display_name|default:"System" }}</strong></div>
+            </div>
+        </div>
+
+        <!-- AI Case Summary -->
+        <div class="lb-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-2"></i>AI Case Brief &amp; Summary</h6>
+                <form method="post" action="{% url 'ai_assistant:summarize_case' case.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-magic me-1"></i>{% if case.ai_summary %}Regenerate{% else %}Generate{% endif %} AI Summary
+                    </button>
+                </form>
+            </div>
+            {% if case.ai_summary %}
+            <div class="bg-light rounded p-3 small" style="white-space: pre-line;">{{ case.ai_summary }}</div>
+            {% else %}
+            <p class="text-muted small mb-0">
+                No AI summary generated yet.
+                {% if not ai_configured %}Configure <code>AI_API_KEY</code> in your <code>.env</code> file to enable live AI case summarization.{% endif %}
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Attached Documents -->
+        <div class="lb-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Attached Documents ({{ documents.count }})</h6>
+                <a href="{% url 'documents:document_upload' %}?case={{ case.pk }}" class="btn btn-sm btn-outline-primary">Upload</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Category</th>
+                            <th>Size</th>
+                            <th>Uploaded</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in documents %}
+                        <tr>
+                            <td><a href="{% url 'documents:document_detail' doc.pk %}" class="fw-medium text-decoration-none">{{ doc.title }}</a></td>
+                            <td><span class="badge bg-light text-dark border">{{ doc.get_category_display }}</span></td>
+                            <td class="small text-muted">{{ doc.readable_file_size }}</td>
+                            <td class="small text-muted">{{ doc.uploaded_at|date:"M d, Y" }}</td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'documents:document_detail' doc.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                                <a href="{% url 'documents:document_download' doc.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No documents attached to this case yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Parties, Appointments, Activity -->
+    <div class="col-lg-4">
+        <div class="lb-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Parties &amp; Counsel</h6>
+            <div class="mb-3">
+                <div class="small text-muted">Client</div>
+                <a href="{% url 'clients:client_detail' case.client.pk %}" class="fw-semibold text-decoration-none">{{ case.client.full_name }}</a>
+                <div class="small text-muted">{{ case.client.user.email }}</div>
+            </div>
+            <div>
+                <div class="small text-muted">Assigned Lawyer</div>
+                {% if case.assigned_lawyer %}
+                <a href="{% url 'lawyers:lawyer_detail' case.assigned_lawyer.pk %}" class="fw-semibold text-decoration-none">{{ case.assigned_lawyer.full_name }}</a>
+                <div class="small text-muted">{{ case.assigned_lawyer.specialization }}</div>
+                {% else %}
+                <span class="badge bg-warning text-dark">Unassigned</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="lb-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Case Appointments ({{ appointments.count }})</h6>
+            {% for appt in appointments %}
+            <div class="border-bottom pb-2 mb-2">
+                <div class="fw-semibold small">{{ appt.title }}</div>
+                <div class="small text-muted">{{ appt.scheduled_at|date:"M d, Y H:i" }} &bull; <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.get_status_display }}</span></div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No appointments linked to this case.</p>
+            {% endfor %}
+        </div>
+
+        <div class="lb-card p-4">
+            <h6 class="fw-bold mb-3">Case Activity Timeline</h6>
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="mb-2">{{ note_form.description }}</div>
+                <button type="submit" name="add_note" value="1" class="btn btn-sm btn-primary w-100">Add Activity Note</button>
+            </form>
+
+            {% for act in activities %}
+            <div class="lb-timeline-item">
+                <span class="lb-timeline-dot"></span>
+                <div class="small fw-semibold">{{ act.get_action_type_display }}</div>
+                <div class="small text-dark">{{ act.description }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ act.user.get_display_name|default:"System" }} &bull; {{ act.created_at|date:"M d, H:i" }}</div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No activities recorded.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

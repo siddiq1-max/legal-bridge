@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Legal Cases | Legal Bridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Legal Cases</h4>
+        <p class="text-muted small mb-0">Search, filter, assign, and track legal cases across your practice.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'ai_assistant:ai_hub' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-stars me-1"></i>AI Case Search
+        </a>
+        <a href="{% url 'cases:case_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>New Case
+        </a>
+    </div>
+</div>
+
+<div class="lb-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-medium">Search</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Case ID, title, court, client...">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-medium">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-medium">Category</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                {% for val, label in category_choices %}
+                <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-medium">Priority</label>
+            <select name="priority" class="form-select form-select-sm">
+                <option value="">All Priorities</option>
+                {% for val, label in priority_choices %}
+                <option value="{{ val }}" {% if selected_priority == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply Filters</button>
+            <a href="{% url 'cases:case_list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="lb-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Case ID</th>
+                    <th>Title &amp; Category</th>
+                    <th>Client</th>
+                    <th>Assigned Lawyer</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Hearing Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cases %}
+                <tr>
+                    <td><a href="{% url 'cases:case_detail' c.pk %}" class="fw-semibold text-decoration-none">{{ c.case_id }}</a></td>
+                    <td>
+                        <a href="{% url 'cases:case_detail' c.pk %}" class="fw-medium text-dark text-decoration-none">{{ c.title|truncatechars:42 }}</a>
+                        <div class="small text-muted">{{ c.category }}{% if c.court_name %} &bull; {{ c.court_name }}{% endif %}</div>
+                    </td>
+                    <td class="small">{{ c.client.full_name }}</td>
+                    <td class="small">{{ c.assigned_lawyer.full_name|default:"Unassigned" }}</td>
+                    <td><span class="badge bg-{{ c.priority_badge_class }}">{{ c.get_priority_display }}</span></td>
+                    <td><span class="badge bg-{{ c.status_badge_class }}">{{ c.get_status_display }}</span></td>
+                    <td class="small text-muted">{{ c.hearing_date|default:"—" }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'cases:case_detail' c.pk %}" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                        {% if user.is_admin_role or user.is_lawyer_role %}
+                        <a href="{% url 'cases:case_update' c.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        {% endif %}
+                        {% if user.is_admin_role %}
+                        <a href="{% url 'cases:case_delete' c.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No legal cases match your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

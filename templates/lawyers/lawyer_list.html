@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Lawyers Directory | Legal Bridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Lawyers &amp; Legal Counsel</h4>
+        <p class="text-muted small mb-0">Manage lawyer profiles, practice areas, availability, and case assignments.</p>
+    </div>
+    {% if user.is_admin_role %}
+    <a href="{% url 'lawyers:lawyer_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Add New Lawyer
+    </a>
+    {% endif %}
+</div>
+
+<div class="lb-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-medium">Search</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Name, email, bar number, location...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-medium">Specialization</label>
+            <select name="specialization" class="form-select form-select-sm">
+                <option value="">All Specializations</option>
+                {% for val, label in specializations %}
+                <option value="{{ val }}" {% if selected_specialization == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-medium">Availability</label>
+            <select name="availability" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for val, label in availabilities %}
+                <option value="{{ val }}" {% if selected_availability == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+            <a href="{% url 'lawyers:lawyer_list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="lb-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Lawyer</th>
+                    <th>Bar Reg. No</th>
+                    <th>Specialization</th>
+                    <th>Experience</th>
+                    <th>Active / Total Cases</th>
+                    <th>Availability</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lw in lawyers %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="lb-avatar">{{ lw.full_name|slice:":1"|upper }}</span>
+                            <div>
+                                <a href="{% url 'lawyers:lawyer_detail' lw.pk %}" class="fw-semibold text-dark text-decoration-none">{{ lw.full_name }}</a>
+                                <div class="small text-muted">{{ lw.user.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small fw-medium">{{ lw.bar_registration_number }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ lw.specialization }}</span></td>
+                    <td class="small">{{ lw.experience_years }} yrs</td>
+                    <td class="small">
+                        <span class="fw-semibold text-primary">{{ lw.active_cases }}</span> / {{ lw.total_cases }}
+                    </td>
+                    <td>
+                        {% if lw.availability_status == 'AVAILABLE' %}
+                        <span class="badge bg-success">Available</span>
+                        {% elif lw.availability_status == 'BUSY' %}
+                        <span class="badge bg-warning text-dark">Busy</span>
+                        {% else %}
+                        <span class="badge bg-secondary">On Leave</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'lawyers:lawyer_detail' lw.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                        {% if user.is_admin_role or user == lw.user %}
+                        <a href="{% url 'lawyers:lawyer_update' lw.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        {% endif %}
+                        {% if user.is_admin_role %}
+                        <a href="{% url 'lawyers:lawyer_delete' lw.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No lawyers found matching your criteria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
